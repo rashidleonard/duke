@@ -8,7 +8,7 @@ The Duke voice assistant, reminders and insights, the animated face, and biometr
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo (React Native) app for organisers. Email code sign-in, create events, payout account, live contributions, QR code and share link, CSV export. |
+| `mobile/` | Expo (React Native) app for organisers. No sign-in screen for now (each device gets a guest account), create events, payout account, live contributions, QR code and share link, CSV export. |
 | `web/` | Next.js public event page and payment hand-off, with link previews for WhatsApp. Contributors do not need an account. |
 | `supabase/` | Database migration (tables, row level security, triggers) and edge functions that talk to Paystack. |
 | `tests/` | Unit tests, plus the real migration run in an in-memory Postgres. |
@@ -41,7 +41,7 @@ supabase secrets set \
   MAX_CONTRIBUTION_MINOR=100000000
 ```
 
-In the Supabase dashboard, check that email sign-in is on and that the email template includes the `{{ .Token }}` code (the app asks for the code, not a link).
+In the Supabase dashboard, turn on **anonymous sign-ins** (Authentication > Sign In / Providers). For now the app has no sign-in screen: each device gets a guest account, and row level security still keeps each device's events private. Guest data is lost if the app is uninstalled.
 
 ### 2. Paystack
 
@@ -95,7 +95,7 @@ These are set to sensible defaults and are easy to change:
 - The Duke assistant ("Hey Duke", interruption, smart writing and speech evaluation)
 - Personalised reminders and insights
 - Animated face and weather reactions
-- Identity verification and biometric sign-in (sign-in is currently an email code)
+- Sign-in (removed for now: the app uses a guest account per device), identity verification and biometric sign-in
 - iPhone build and store release
 - Refund handling beyond marking a refunded contribution
 

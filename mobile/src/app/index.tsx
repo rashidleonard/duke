@@ -76,7 +76,6 @@ export default function MyEvents() {
       ))}
 
       <Button label="Payout account" variant="secondary" onPress={() => router.push('/payout')} />
-      <Button label="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
     </Screen>
   );
 }
