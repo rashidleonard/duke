@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Share, Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { Body, Button, Card, ErrorText, Screen } from '@/components/ui';
@@ -22,6 +22,8 @@ export default function EventDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [needsPayout, setNeedsPayout] = useState(false);
+  const [confirm, setConfirm] = useState<'close' | 'delete' | null>(null);
 
   const load = useCallback(async () => {
     const [e, t, c] = await Promise.all([
@@ -69,20 +71,11 @@ export default function EventDetail() {
     const { data: payout } = await supabase.from('payout_accounts').select('id').maybeSingle();
     if (!payout) {
       setBusy(false);
-      Alert.alert('Add a payout account first', 'Tell Duke where contributions should be paid before going live.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Add account', onPress: () => router.push('/payout') },
-      ]);
+      setNeedsPayout(true);
       return;
     }
+    setNeedsPayout(false);
     await update({ status: 'active', payout_account_id: payout.id });
-  }
-
-  function confirmClose() {
-    Alert.alert('Close this event?', 'People will no longer be able to contribute. You can reopen it later.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Close event', style: 'destructive', onPress: () => update({ status: 'closed' }) },
-    ]);
   }
 
   function extend() {
@@ -90,19 +83,11 @@ export default function EventDetail() {
     update({ ends_at: new Date(base + 14 * DAY).toISOString(), status: 'active' });
   }
 
-  function confirmDelete() {
-    Alert.alert('Delete this draft?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          const { error } = await supabase.from('events').delete().eq('id', id);
-          if (error) setError(error.message);
-          else router.replace('/');
-        },
-      },
-    ]);
+  async function deleteDraft() {
+    setConfirm(null);
+    const { error } = await supabase.from('events').delete().eq('id', id);
+    if (error) setError(error.message);
+    else router.replace('/');
   }
 
   if (!event) {
@@ -147,7 +132,35 @@ export default function EventDetail() {
       <ErrorText>{error}</ErrorText>
 
       {event.status === 'draft' && <Button label="Publish event" onPress={publish} busy={busy} />}
-      {live && <Button label="Close event" variant="secondary" onPress={confirmClose} disabled={busy} />}
+      {needsPayout && (
+        <Card>
+          <Body>Add a payout account first</Body>
+          <Body small muted>
+            Tell Duke where contributions should be paid before the event goes live.
+          </Body>
+          <Button label="Add payout account" onPress={() => router.push('/payout')} />
+        </Card>
+      )}
+      {live && confirm !== 'close' && (
+        <Button label="Close event" variant="secondary" onPress={() => setConfirm('close')} disabled={busy} />
+      )}
+      {live && confirm === 'close' && (
+        <Card>
+          <Body>Close this event?</Body>
+          <Body small muted>
+            People will no longer be able to contribute. You can reopen it later.
+          </Body>
+          <Button
+            label="Yes, close it"
+            variant="danger"
+            onPress={() => {
+              setConfirm(null);
+              update({ status: 'closed' });
+            }}
+          />
+          <Button label="Cancel" variant="secondary" onPress={() => setConfirm(null)} />
+        </Card>
+      )}
       {event.status === 'closed' && <Button label="Reopen for 14 more days" onPress={extend} busy={busy} />}
       {live && event.ends_at && <Button label="Extend by 14 days" variant="secondary" onPress={extend} disabled={busy} />}
 
@@ -199,7 +212,16 @@ export default function EventDetail() {
         {rows.length > 0 && <Button label="Export as CSV" variant="secondary" onPress={exportCsv} />}
       </Card>
 
-      {event.status === 'draft' && <Button label="Delete draft" variant="danger" onPress={confirmDelete} />}
+      {event.status === 'draft' && confirm !== 'delete' && (
+        <Button label="Delete draft" variant="danger" onPress={() => setConfirm('delete')} />
+      )}
+      {event.status === 'draft' && confirm === 'delete' && (
+        <Card>
+          <Body>Delete this draft? This cannot be undone.</Body>
+          <Button label="Yes, delete it" variant="danger" onPress={deleteDraft} />
+          <Button label="Cancel" variant="secondary" onPress={() => setConfirm(null)} />
+        </Card>
+      )}
     </Screen>
   );
 }
