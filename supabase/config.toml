@@ -1,7 +1,12 @@
-# Minimal Supabase CLI config. Run `supabase link --project-ref <ref>` to connect it to
-# your hosted project. Edge functions require a sign-in by default; the three below are
-# called by browsers and by Paystack, which have no Duke account.
 project_id = "duke"
+
+# Every function checks auth itself (or, for the webhook, Paystack's signature),
+# so the gateway's JWT check is off for all of them.
+[functions.banks]
+verify_jwt = false
+
+[functions.payout-account]
+verify_jwt = false
 
 [functions.create-checkout]
 verify_jwt = false

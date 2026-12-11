@@ -1,7 +1,7 @@
 // GET /banks                                   -> list of Ghana banks and mobile money networks
 // GET /banks?bank_code=..&account_number=..    -> the account holder's name, for the organiser to confirm
 //
-// Requires a signed-in user (verify_jwt stays on for this function).
+// Requires a signed-in user: the function checks the bearer token itself.
 import { adminClient, userFromRequest } from "../_shared/admin.ts";
 import { errorResponse, json, preflight, requireEnv } from "../_shared/http.ts";
 import { paystack } from "../_shared/paystack.ts";

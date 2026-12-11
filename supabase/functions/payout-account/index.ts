@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       .single();
     if (saveError) throw saveError;
 
-    return json({ payout_account: saved });
+    return json(saved);
   } catch (e) {
     return errorResponse(e);
   }

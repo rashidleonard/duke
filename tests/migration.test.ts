@@ -40,7 +40,7 @@ before(async () => {
     grant execute on function auth.uid() to anon, authenticated;
     grant execute on function storage.foldername(text) to anon, authenticated;
   `);
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261210000000_init.sql', import.meta.url), 'utf8'));
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261210000000_init.sql', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../supabase/migrations/20261211000000_harden_functions.sql', import.meta.url), 'utf8'));
   await db.exec(`
     grant select, insert, update, delete on all tables in schema public to authenticated;
     grant select on all tables in schema public to anon;
